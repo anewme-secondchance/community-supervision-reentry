@@ -1,246 +1,253 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Family | A New Me</title>
-
-<style>
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #eef2f7;
-}
-
-.app-header {
-  display: flex;
-  align-items: center;
-  background: #1f3c88;
-  color: white;
-  padding: 15px;
-}
-
-.back-btn {
-  background: white;
-  color: #1f3c88;
-  border: none;
-  padding: 6px 14px;
-  border-radius: 20px;
-  cursor: pointer;
-  font-weight: bold;
-  margin-right: 15px;
-}
-
-.container {
-  padding: 20px;
-  max-width: 900px;
-  margin: auto;
-  padding-bottom: 80px;
-}
-
-.card {
-  background: white;
-  padding: 20px;
-  border-radius: 12px;
-  margin-bottom: 20px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
-}
-
-textarea, input {
-  width: 100%;
-  min-height: 90px;
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid #ccc;
-  margin-top: 10px;
-  box-sizing: border-box;
-}
-
-input {
-  min-height: 44px;
-}
-
-button {
-  background: #1f3c88;
-  color: white;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-top: 10px;
-}
-
-.save-msg {
-  color: green;
-  font-size: 14px;
-  margin-top: 5px;
-}
-
-.task-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  background: #f4f6fb;
-  padding: 10px;
-  border-radius: 8px;
-  margin-top: 8px;
-}
-
-.completed {
-  text-decoration: line-through;
-  opacity: 0.6;
-}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Texas Reentry Resources | A New Me</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef2f8; color: #172c48; font: 1rem/1.55 system-ui, sans-serif; }
+    header { background: linear-gradient(135deg, #1b3671, #28538e); color: white; padding: 1rem 0; }
+    header a { color: white; }
+    header div, main { width: min(980px, 100% - 2rem); margin: auto; }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { margin: .5rem 0; }
+    main { padding: 1rem 0 3rem; }
+    .help { padding: .85rem 1rem; background: #fff1d0; border-radius: 10px; }
+    .filters { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: .75rem; }
+    label { font-weight: 700; }
+    input, select { display: block; width: 100%; min-height: 46px; margin-top: .2rem; padding: .5rem; border: 1px solid #7c91ac; border-radius: 6px; background: white; color: #172c48; font: inherit; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: .8rem; }
+    article { background: white; border: 1px solid #d6e0ec; border-radius: 12px; padding: 1rem; }
+    article h3 { margin: .35rem 0; }
+    article p { margin: .4rem 0 .8rem; }
+    .meta { color: #475e7b; }
+    .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .65rem; background: #eaf1fc; border-radius: 6px; color: #173d72; font-weight: 700; }
+    a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #9a580e; outline-offset: 3px; }
+    @media (max-width: 680px) { .filters { grid-template-columns: 1fr; } }
+  </style>
 </head>
-
 <body>
+  <header>
+    <div>
+      <a href="index.html">A New Me Home</a>
+      <h1>Texas Reentry Resources</h1>
+    </div>
+  </header>
 
-<div class="app-header">
-  <button type="button" onclick="goBack()" class="back-btn">&larr; Back</button>
-  <div>👨‍👩‍👧 Family Rebuilding</div>
-</div>
+  <main>
+    <p class="help">
+      <strong>Need shelter or food today?</strong>
+      <a href="tel:211">Call 2-1-1</a> for local referrals.
+      Contact providers to confirm openings, hours, and eligibility.
+    </p>
 
-<div class="container">
+    <div class="filters">
+      <label>Area<select id="area"></select></label>
+      <label>Type of help<select id="topic"></select></label>
+      <label>Search<input id="query" type="search" placeholder="Try Tyler, Austin, or food"></label>
+    </div>
 
-<div class="card">
-<h3>Reunification Plan</h3>
-<label for="reunificationPlan">Write your reunification goals and action steps.</label>
-<textarea id="reunificationPlan" placeholder="Write your reunification goals and action steps..."></textarea>
-<div class="save-msg" id="planMsg" aria-live="polite"></div>
-</div>
+    <p id="count" role="status"></p>
+    <div id="results"></div>
+  </main>
 
-<div class="card">
-<h3>Trust Building Commitments</h3>
-<label for="trustPlan">How will you rebuild trust? Be specific.</label>
-<textarea id="trustPlan" placeholder="How will you rebuild trust? Be specific..."></textarea>
-<div class="save-msg" id="trustMsg" aria-live="polite"></div>
-</div>
+  <script>
+    const areas = {
+      all: "All areas",
+      east: "Tyler & East Texas",
+      dfw: "Dallas–Fort Worth",
+      austin: "Austin & Travis County",
+      sa: "San Antonio & Bexar County",
+      state: "Statewide Texas"
+    };
 
-<div class="card">
-<h3>Consistency Tracker</h3>
-<label for="taskInput">Add one weekly family commitment.</label>
-<input type="text" id="taskInput" placeholder="Example: Call my child every Sunday">
-<button type="button" onclick="addTask()">Add Commitment</button>
-<div class="save-msg" id="taskMsg" aria-live="polite"></div>
-<div id="taskList"></div>
-</div>
+    const topics = {
+      all: "All types of help",
+      shelter: "Shelter & Housing",
+      food: "Food & Meals",
+      bills: "Rent & Utilities",
+      transport: "Transportation",
+      health: "Health Care",
+      family: "Childcare & Family",
+      work: "Employment & Training",
+      reentry: "Reentry Support",
+      supervision: "Probation or Parole",
+      legal: "Legal Help",
+      basic: "Benefits & Basic Needs"
+    };
 
-</div>
+    const aliases = {
+      east: ["tyler", "smith county", "east texas"],
+      dfw: ["dallas fort worth", "dallas county", "tarrant county", "fort worth", "dallas", "tarrant", "dfw"],
+      austin: ["travis county", "austin", "travis"],
+      sa: ["bexar county", "san antonio", "bexar"]
+    };
 
-<script>
-function goBack() {
-  if (window.history.length > 1) {
-    window.history.back();
-    return;
-  }
-  window.location.href = 'index.html';
-}
+    const resources = [
+      ["east", "supervision", "Smith County Adult Probation", "Find the contact for adult probation in Smith County.", "https://www.smith-county.com/217/Adult-Probation", "903-590-2700"],
+      ["east", "food", "PATH Food Pantry", "Check how to get food assistance in Tyler.", "https://www.pathhelps.org/food-pantry/"],
+      ["east", "food", "East Texas Food Bank", "Use the Find Food map to locate a pantry or food distribution.", "https://www.easttexasfoodbank.org/who-we-are/contact-us/"],
+      ["east", "shelter", "The Salvation Army of Tyler", "Ask the Tyler office about emergency shelter intake and availability.", "https://southernusa.salvationarmy.org/tyler/contact-us"],
+      ["east", "shelter", "Gateway to Hope", "Contact the Tyler day resource center about homelessness services and referrals.", "https://hiway80rm.org/gateway/"],
+      ["east", "bills", "PATH Utilities Assistance", "Check eligibility and application steps for help with utility bills.", "https://www.pathhelps.org/utilities/"],
+      ["east", "health", "Bethesda Health Clinic", "Contact the Tyler clinic about medical or dental care and eligibility.", "https://bethesdaclinic.org/contact/"],
+      ["east", "transport", "Tyler Transit", "Check local bus routes, schedules, and fares.", "https://www.cityoftyler.org/Resident-Services/Transit"],
 
-function loadFamilyData() {
-  const saved = JSON.parse(localStorage.getItem('familyData')) || {
-    reunification: '',
-    trust: '',
-    tasks: []
-  };
+      ["dfw", "supervision", "Dallas County Adult Probation", "Find department contact and program information.", "https://www.dallascounty.org/departments/cscd/"],
+      ["dfw", "reentry", "Tarrant County Re-entry Services", "Find Tarrant County reentry services and contact information.", "https://www.tarrantcountytx.gov/en/sheriff/detention-bureau/re-entry-services.html"],
+      ["dfw", "shelter", "The Bridge Homeless Recovery Center", "Check shelter and intake information for adults in Dallas.", "https://www.bridgehrc.org/"],
+      ["dfw", "shelter", "Austin Street Center", "Check Dallas shelter intake and support programs.", "https://austinstreet.org/get-help/"],
+      ["dfw", "shelter", "Presbyterian Night Shelter", "Use Get Help Now to find Fort Worth shelter intake information.", "https://www.journeyhome.org/"],
+      ["dfw", "food", "Tarrant Area Food Bank", "Find a pantry and check its hours before going.", "https://tafb.org/find-food-main/"],
+      ["dfw", "food", "North Texas Food Bank", "Find Dallas-area food assistance and SNAP guidance.", "https://ntfb.org/wp-content/uploads/2021/03/Food-Assistance-and-SNAP-FAQs-002.pdf"],
+      ["dfw", "transport", "DART Rider Help", "Find Dallas area transit information and rider help.", "https://dart.org/help"],
+      ["dfw", "transport", "Trinity Metro Trip Planner", "Plan a bus or rail trip around Fort Worth.", "https://ridetrinitymetro.org/trip-planner/"],
 
-  document.getElementById('reunificationPlan').value = saved.reunification;
-  document.getElementById('trustPlan').value = saved.trust;
+      ["austin", "reentry", "Travis County Reentry Resources", "Explore support for people returning to the community.", "https://www.traviscountytx.gov/reentry-resources"],
+      ["austin", "shelter", "Sunrise Homeless Navigation Center", "Ask a navigator about housing referrals and homelessness support.", "https://sunrisenavigationcenter.org/contact"],
+      ["austin", "food", "Central Texas Food Bank", "Find food pantries and distributions near Austin.", "https://www.centraltexasfoodbank.org/find-food-now"],
+      ["austin", "transport", "CapMetro Trip Planner", "Plan an Austin area transit trip.", "https://www.capmetro.org/ride/plan/plan"],
 
-  renderTasks(saved.tasks);
-}
+      ["sa", "reentry", "Bexar County Reentry Center", "Ask about reentry support, employment preparation, and training.", "https://www.bexar.org/3509/Reentry-Center"],
+      ["sa", "shelter", "Haven for Hope", "Check San Antonio intake instructions and what to bring.", "https://www.havenforhope.org/get-help/"],
+      ["sa", "food", "San Antonio Food Bank", "Find food resources and benefits application help.", "https://safoodbank.org/help/"],
+      ["sa", "bills", "SAMMinistries", "Check housing assistance and homelessness prevention eligibility.", "https://www.samm.org/get-help/"],
+      ["sa", "transport", "VIA Trip Planning", "Plan a ride or find transit help in San Antonio.", "https://ask.viainfo.net/"],
 
-function saveFamilyData(data) {
-  localStorage.setItem('familyData', JSON.stringify(data));
-}
+      ["state", "basic", "2-1-1 Texas", "Ask for local referrals for shelter, food, utilities, childcare, and transportation.", "https://www.211texas.org/", "211"],
+      ["state", "work", "Texas Workforce Commission", "Find employment, training, and Workforce Solutions resources.", "https://www.twc.texas.gov/"],
+      ["state", "legal", "Texas Courts Legal Aid", "Find civil legal aid and referral information.", "https://www.txcourts.gov/programs-services/legal-aid/"],
+      ["state", "legal", "Texas Law Help Directory", "Search for civil legal aid by location and issue.", "https://texaslawhelp.org/directory"],
+      ["state", "supervision", "Texas Department of Criminal Justice Parole Division", "Find state parole contacts and information.", "https://www.tdcj.texas.gov/divisions/pd/index.html"],
+      ["state", "family", "Texas Child Care Connection", "Check eligibility and apply for child care assistance.", "https://www.childcare.texas.gov/for-families/child-care-scholarships/ccs-application-steps-for-families"],
+      ["state", "basic", "Texas Health and Human Services Benefits", "Find application steps for SNAP, Medicaid, TANF, and other state benefits.", "https://www.hhs.texas.gov/services/questions-about-your-benefits/benefits-application-next-steps"]
+    ];
 
-document.getElementById('reunificationPlan').addEventListener('input', function() {
-  const data = getCurrentData();
-  data.reunification = this.value;
-  saveFamilyData(data);
-  document.getElementById('planMsg').textContent = `Saved at ${new Date().toLocaleTimeString()}`;
-});
+    const get = id => document.getElementById(id);
 
-document.getElementById('trustPlan').addEventListener('input', function() {
-  const data = getCurrentData();
-  data.trust = this.value;
-  saveFamilyData(data);
-  document.getElementById('trustMsg').textContent = `Saved at ${new Date().toLocaleTimeString()}`;
-});
+    function normalize(value) {
+      return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    }
 
-function getCurrentData() {
-  return JSON.parse(localStorage.getItem('familyData')) || {
-    reunification: '',
-    trust: '',
-    tasks: []
-  };
-}
+    function element(tag, value, className) {
+      const node = document.createElement(tag);
+      node.textContent = value;
+      if (className) node.className = className;
+      return node;
+    }
 
-function escapeHtml(value) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
+    function addOptions(id, values) {
+      for (const [value, label] of Object.entries(values)) {
+        const option = element("option", label);
+        option.value = value;
+        get(id).append(option);
+      }
+    }
 
-function addTask() {
-  const input = document.getElementById('taskInput');
-  const text = input.value.trim();
-  if (!text) {
-    document.getElementById('taskMsg').textContent = 'Enter a commitment first.';
-    return;
-  }
+    function readSearch(value) {
+      let query = " " + normalize(value) + " ";
+      const candidates = Object.entries(aliases)
+        .flatMap(([area, names]) => names.map(name => ({ area, name })))
+        .sort((a, b) => b.name.length - a.name.length);
+      const match = candidates.find(({ name }) => query.includes(" " + name + " "));
 
-  const data = getCurrentData();
-  data.tasks.push({ text, completed: false });
+      if (match) query = query.replace(" " + match.name + " ", " ");
 
-  saveFamilyData(data);
-  input.value = '';
-  document.getElementById('taskMsg').textContent = 'Commitment added.';
-  renderTasks(data.tasks);
-}
+      const words = query.trim().split(/ +/).filter(word =>
+        word && word !== "tx" && word !== "texas"
+      );
 
-function renderTasks(tasks) {
-  const list = document.getElementById('taskList');
-  list.innerHTML = '';
+      return { area: match ? match.area : "all", words };
+    }
 
-  tasks.forEach((task, index) => {
-    const div = document.createElement('div');
-    div.className = 'task-item' + (task.completed ? ' completed' : '');
+    function makeCard(resource) {
+      const [area, topic, name, notes, url, phone] = resource;
+      const card = element("article", "");
+      const actions = element("div", "", "actions");
+      const link = element("a", "Visit resource");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      actions.append(link);
 
-    div.innerHTML = `
-      <span>${escapeHtml(task.text)}</span>
-      <div>
-        <button type="button" onclick="toggleTask(${index})">
-          ${task.completed ? 'Undo' : 'Done'}
-        </button>
-        <button type="button" onclick="deleteTask(${index})">X</button>
-      </div>
-    `;
+      if (phone) {
+        const call = element("a", "Call " + phone);
+        call.href = "tel:" + phone.replace(/\D/g, "");
+        actions.append(call);
+      }
 
-    list.appendChild(div);
-  });
-}
+      card.append(
+        element("div", areas[area] + " · " + topics[topic], "meta"),
+        element("h3", name),
+        element("p", notes),
+        actions
+      );
+      return card;
+    }
 
-function toggleTask(index) {
-  const data = getCurrentData();
-  if (!data.tasks[index]) return;
-  data.tasks[index].completed = !data.tasks[index].completed;
-  saveFamilyData(data);
-  renderTasks(data.tasks);
-}
+    function addGroup(title, rows) {
+      if (!rows.length) return;
+      const grid = element("div", "", "grid");
+      rows.forEach(row => grid.append(makeCard(row)));
+      get("results").append(element("h2", title), grid);
+    }
 
-function deleteTask(index) {
-  const data = getCurrentData();
-  data.tasks.splice(index, 1);
-  saveFamilyData(data);
-  renderTasks(data.tasks);
-}
+    function render() {
+      const selectedArea = get("area").value;
+      const topic = get("topic").value;
+      const search = readSearch(get("query").value);
+      const area = selectedArea === "all" ? search.area : selectedArea;
+      const conflict = selectedArea !== "all" && search.area !== "all" &&
+        selectedArea !== search.area;
 
-loadFamilyData();
-</script>
+      const matches = conflict ? [] : resources.filter(row => {
+        const [rowArea, rowTopic, name, notes] = row;
+        if (area !== "all" && rowArea !== area && rowArea !== "state") return false;
+        if (topic !== "all" && topic !== rowTopic) return false;
+        const searchable = normalize([
+          name, notes, areas[rowArea], topics[rowTopic],
+          ...(aliases[rowArea] || [])
+        ].join(" "));
+        return search.words.every(word => searchable.includes(word));
+      });
 
+      const local = matches.filter(row => row[0] !== "state");
+      const statewide = matches.filter(row => row[0] === "state");
+
+      get("results").replaceChildren();
+      get("count").textContent = matches.length +
+        (matches.length === 1 ? " matching resource" : " matching resources");
+
+      if (conflict) {
+        get("results").append(element("p",
+          "The selected area and search point to different locations. Choose All areas or clear the search.",
+          "help"
+        ));
+      } else if (!local.length && area !== "state") {
+        get("results").append(element("p",
+          "No local match. Try another search or use the statewide referrals below.",
+          "help"
+        ));
+      }
+
+      addGroup(area === "all" ? "Regional Resources" : areas[area], local);
+      addGroup("Statewide Resources", statewide);
+
+      if (!statewide.some(row => row[2] === "2-1-1 Texas")) {
+        addGroup("Find Help in Your Area",
+          resources.filter(row => row[2] === "2-1-1 Texas")
+        );
+      }
+    }
+
+    addOptions("area", areas);
+    addOptions("topic", topics);
+    get("area").addEventListener("change", render);
+    get("topic").addEventListener("change", render);
+    get("query").addEventListener("input", render);
+    render();
+  </script>
 </body>
 </html>
