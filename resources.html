@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Texas Reentry Resources | A New Me</title>
+  <title>Nationwide Reentry Resources | A New Me</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #eef2f8; color: #172c48; font: 1rem/1.55 system-ui, sans-serif; }
@@ -23,8 +23,29 @@
     article p { margin: .4rem 0 .8rem; }
     .meta { color: #475e7b; }
     .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
-    .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .65rem; background: #eaf1fc; border-radius: 6px; color: #173d72; font-weight: 700; }
-    a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #9a580e; outline-offset: 3px; }
+    .actions a, .actions button { display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .65rem; background: #eaf1fc; border-radius: 6px; color: #173d72; font-weight: 700; }
+    .actions button { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+    .actions button[aria-pressed="true"] { background: #d7eddf; color: #195234; }
+    .saved { margin-top: 1.3rem; }
+    a:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid #9a580e; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .secondary { background: white; color: #173d72; border: 1px solid #7c91ac; border-radius: 6px; padding: .55rem .85rem; min-height: 44px; font: inherit; font-weight: 700; cursor: pointer; }
+    .result-toolbar { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.65rem; margin-bottom:1rem; }
+    details { margin-top:1rem; padding:1rem; border:1px solid #d6e0ec; border-radius:10px; background:white; }
+    summary { cursor:pointer; font-weight:700; color:#173d72; }
+    details .grid { margin-top:.85rem; }
+    .nationwide { background: white; padding: 1.25rem; margin: 1rem 0 1.5rem; border: 1px solid #d6e0ec; border-radius: 12px; }
+    .nationwide h2 { margin-top: 0; }
+    .zip-form { display: grid; grid-template-columns: 1fr 1.25fr auto; align-items: end; gap: .75rem; }
+    .primary { background: #1b3671; color: white; border: 0; border-radius: 6px; padding: .7rem 1rem; min-height: 46px; font: inherit; font-weight: 700; cursor: pointer; }
+    .national-result { margin-top: .85rem; }
+    .national-result:empty { display: none; }
+    .national-result h3 { margin: .65rem 0; }
+    .national-result .primary { display: inline-flex; align-items: center; text-decoration: none; }
+    .national-links { display: flex; flex-wrap: wrap; gap: .6rem; }
+    .note { color: #475e7b; font-size: .9rem; }
+    .regional-heading { border-top: 1px solid #c9d6e5; padding-top: 1rem; }
+    @media (max-width: 680px) { .zip-form { grid-template-columns: 1fr; } .zip-form button { width: 100%; } }
     @media (max-width: 680px) { .filters { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -32,7 +53,7 @@
   <header>
     <div>
       <a href="index.html">A New Me Home</a>
-      <h1>Texas Reentry Resources</h1>
+      <h1>Find Reentry Resources</h1>
     </div>
   </header>
 
@@ -40,17 +61,37 @@
     <p class="help">
       <strong>Need shelter or food today?</strong>
       <a href="tel:211">Call 2-1-1</a> for local referrals.
-      Contact providers to confirm openings, hours, and eligibility.
+      Contact providers to confirm openings, hours, and eligibility. For immediate danger, <a href="tel:911">call 911</a>.
     </p>
 
-    <div class="filters">
-      <label>Area<select id="area"></select></label>
-      <label>Type of help<select id="topic"></select></label>
-      <label>Search<input id="query" type="search" placeholder="Try Tyler, Austin, or food"></label>
-    </div>
-
-    <p id="count" role="status"></p>
-    <div id="results"></div>
+    <section id="searchView" class="nationwide" aria-labelledby="nationalHeading">
+      <h2 id="nationalHeading">Find help near you</h2>
+      <form id="zipForm" class="zip-form" novalidate>
+        <label>City or ZIP code<input id="zip" type="search" maxlength="80" placeholder="Tyler or 75703" required></label>
+        <label>Type of help<select id="nationalTopic"></select></label>
+        <button class="primary" type="submit">Find Resources</button>
+      </form>
+      <p class="note">Search a U.S. city or ZIP code. For cities outside our directory, we'll connect you with national resource finders. ZIP lookup uses Zippopotam.us.</p>
+      <p id="zipStatus" role="status"></p>
+      <button class="secondary" id="openSaved" type="button">My Saved Resources</button>
+    </section>
+    <section id="resultsView" hidden>
+      <div class="result-toolbar">
+        <button id="backSearch" class="secondary" type="button">← Change Search</button>
+        <button id="resultsSaved" class="secondary" type="button">Saved Resources</button>
+      </div>
+      <h2 id="resultHeading" tabindex="-1"></h2>
+      <p id="count" role="status"></p>
+      <p id="resultStatus" role="status"></p>
+      <div id="results"></div>
+      <div id="nationalResults" class="national-result"></div>
+    </section>
+    <section id="savedView" hidden aria-labelledby="savedHeading">
+      <div class="result-toolbar"><button id="backSaved" class="secondary" type="button">← Back</button></div>
+      <h2 id="savedHeading" tabindex="-1">Saved Resources</h2>
+      <div id="savedResults" class="grid"></div>
+      <p id="saveStatus" role="status"></p>
+    </section>
   </main>
 
   <script>
@@ -60,6 +101,7 @@
       dfw: "Dallas–Fort Worth",
       austin: "Austin & Travis County",
       sa: "San Antonio & Bexar County",
+      houston: "Houston & Harris County",
       state: "Statewide Texas"
     };
 
@@ -75,6 +117,7 @@
       reentry: "Reentry Support",
       supervision: "Probation or Parole",
       legal: "Legal Help",
+      id: "ID & Documents",
       basic: "Benefits & Basic Needs"
     };
 
@@ -82,17 +125,18 @@
       east: ["tyler", "smith county", "east texas"],
       dfw: ["dallas fort worth", "dallas county", "tarrant county", "fort worth", "dallas", "tarrant", "dfw"],
       austin: ["travis county", "austin", "travis"],
-      sa: ["bexar county", "san antonio", "bexar"]
+      sa: ["bexar county", "san antonio", "bexar"],
+      houston: ["greater houston", "harris county", "houston", "harris"]
     };
 
     const resources = [
       ["east", "supervision", "Smith County Adult Probation", "Find the contact for adult probation in Smith County.", "https://www.smith-county.com/217/Adult-Probation", "903-590-2700"],
       ["east", "food", "PATH Food Pantry", "Check how to get food assistance in Tyler.", "https://www.pathhelps.org/food-pantry/"],
       ["east", "food", "East Texas Food Bank", "Use the Find Food map to locate a pantry or food distribution.", "https://www.easttexasfoodbank.org/who-we-are/contact-us/"],
-      ["east", "shelter", "The Salvation Army of Tyler", "Ask the Tyler office about emergency shelter intake and availability.", "https://southernusa.salvationarmy.org/tyler/contact-us"],
+      ["east", "shelter", "The Salvation Army of Tyler", "Ask the Tyler office about emergency shelter intake and availability.", "https://southernusa.salvationarmy.org/tyler/contact-us", "903-592-4361"],
       ["east", "shelter", "Gateway to Hope", "Contact the Tyler day resource center about homelessness services and referrals.", "https://hiway80rm.org/gateway/"],
       ["east", "bills", "PATH Utilities Assistance", "Check eligibility and application steps for help with utility bills.", "https://www.pathhelps.org/utilities/"],
-      ["east", "health", "Bethesda Health Clinic", "Contact the Tyler clinic about medical or dental care and eligibility.", "https://bethesdaclinic.org/contact/"],
+      ["east", "health", "Bethesda Health Clinic", "Contact the Tyler clinic about medical or dental care and eligibility.", "https://bethesdaclinic.org/contact/", "903-596-8353"],
       ["east", "transport", "Tyler Transit", "Check local bus routes, schedules, and fares.", "https://www.cityoftyler.org/Resident-Services/Transit"],
 
       ["dfw", "supervision", "Dallas County Adult Probation", "Find department contact and program information.", "https://www.dallascounty.org/departments/cscd/"],
@@ -122,7 +166,19 @@
       ["state", "legal", "Texas Law Help Directory", "Search for civil legal aid by location and issue.", "https://texaslawhelp.org/directory"],
       ["state", "supervision", "Texas Department of Criminal Justice Parole Division", "Find state parole contacts and information.", "https://www.tdcj.texas.gov/divisions/pd/index.html"],
       ["state", "family", "Texas Child Care Connection", "Check eligibility and apply for child care assistance.", "https://www.childcare.texas.gov/for-families/child-care-scholarships/ccs-application-steps-for-families"],
-      ["state", "basic", "Texas Health and Human Services Benefits", "Find application steps for SNAP, Medicaid, TANF, and other state benefits.", "https://www.hhs.texas.gov/services/questions-about-your-benefits/benefits-application-next-steps"]
+      ["state", "basic", "Texas Health and Human Services Benefits", "Find application steps for SNAP, Medicaid, TANF, and other state benefits.", "https://www.hhs.texas.gov/services/questions-about-your-benefits/benefits-application-next-steps"],
+      ["east", "legal", "Lone Star Legal Aid — Tyler", "Civil legal assistance for eligible residents in Smith and surrounding counties. Contact the office to apply.", "https://www.lonestarlegal.org/office/tyler-office/", "903-595-4781"],
+      ["dfw", "legal", "Legal Aid of NorthWest Texas — Dallas", "Civil legal assistance and clinics for eligible clients; ask about housing, employment, public benefits and record-clearing issues.", "https://legalaidtx.org/locations/dallas/", "214-748-1234"],
+      ["dfw", "shelter", "City of Dallas — Housing and Homelessness Support", "Find emergency shelter, outreach and housing service referrals. Confirm availability before visiting.", "https://dallascityhall.com/departments/housing-and-homelessness/Pages/get-support.aspx", "1-888-411-6802"],
+      ["dfw", "work", "Workforce Solutions Greater Dallas", "Career centers offer job-search help, career training guidance and referrals.", "https://www.wfsdallas.com/visit-a-center/", "214-290-1000"],
+      ["dfw", "basic", "OurCalling", "Daytime outreach, meals and connections to services for people experiencing homelessness; not an overnight shelter.", "https://www.ourcalling.org/findhelp/"],
+      ["houston", "legal", "Lone Star Legal Aid — Houston Office", "Civil legal assistance for eligible Harris County residents. Does not handle criminal cases.", "https://www.lonestarlegal.org/office/houston-office/", "713-652-0077"],
+      ["houston", "shelter", "Coalition for the Homeless of Houston/Harris County", "Find shelter and housing referrals and supportive services. Call 2-1-1 for local referrals.", "https://www.cfthhouston.org/get-help", "211"],
+      ["houston", "work", "Workforce Solutions — Gulf Coast", "Find employment guidance, coaching, skills development and job-search support.", "https://wrksolutions.com/job-seekers/career-services", "1-888-469-5627"],
+      ["houston", "food", "Houston Food Bank", "Find food pantries and meal programs by ZIP code. Check hours and eligibility.", "https://www.houstonfoodbank.org/find-help/find-food-map/", "832-369-9390"],
+      ["houston", "transport", "Houston METRO", "Plan a local bus or rail trip and check routes, schedules and fares.", "https://www.ridemetro.org/"],
+      ["state", "id", "TDCJ Reentry & Integration Division", "Find official reentry services, ID support and transition planning information.", "https://www.tdcj.texas.gov/divisions/rrd/index.html"],
+      ["state", "id", "Texas DPS — Driver License Offices", "Find a driver license office for state ID and driver license services.", "https://www.dps.texas.gov/section/driver-license/driver-license-office-locations"]
     ];
 
     const get = id => document.getElementById(id);
@@ -162,21 +218,88 @@
       return { area: match ? match.area : "all", words };
     }
 
-    function makeCard(resource) {
+    const synonyms = {
+      shelter: "homeless homeless shelter housing rent emergency bed",
+      food: "food pantry meals groceries hungry",
+      bills: "electric water gas rent utility utilities assistance",
+      transport: "bus ride transit transportation",
+      health: "clinic medical dental counseling mental health",
+      family: "child care childcare family children",
+      work: "jobs job hiring employment workforce training resume",
+      reentry: "release prison jail reentry second chance",
+      supervision: "parole probation supervision officer",
+      legal: "law lawyer legal eviction civil attorney",
+      id: "id identification documents birth certificate driver license",
+      basic: "benefits basic needs assistance referrals help"
+    };
+
+    const oldAreas = {Tyler:"east", Dallas:"dfw", Houston:"houston", Statewide:"state"};
+    const oldTopics = {Housing:"shelter", Employment:"work", Health:"health", Legal:"legal", Transportation:"transport", "ID Recovery":"id", "Multi-Service":"basic"};
+    const oldNames = {"Salvation Army":"The Salvation Army of Tyler", "211 Texas":"2-1-1 Texas", "Texas Law Help — Legal Help Directory":"Texas Law Help Directory", "Local Public Transportation":"Tyler Transit", "TDCJ Reentry & Integration Division (RRD)":"TDCJ Reentry & Integration Division", "Texas DPS - Driver License Offices":"Texas DPS — Driver License Offices"};
+    function resourceKey(row) { return row[0] + "|" + normalize(row[2]); }
+    function restoreSaved() {
+      try {
+        const records = JSON.parse(localStorage.getItem("savedResources") || "[]");
+        if (!Array.isArray(records)) return [];
+        const rows = records.filter(r => r && typeof r === "object" && typeof r.name === "string").map(r => {
+          const area = r.area && areas[r.area] ? r.area : oldAreas[r.city] || "state";
+          const topic = r.topic && topics[r.topic] ? r.topic : oldTopics[r.category] || "basic";
+          const name = oldNames[r.name] || r.name;
+          return resources.find(row => row[0] === area && normalize(row[2]) === normalize(name))
+            || [area, topic, name, String(r.notes || ""), String(r.website || ""), String(r.phone || "")];
+        });
+        return rows.filter((row, i) => rows.findIndex(other => resourceKey(other) === resourceKey(row)) === i);
+      } catch { return []; }
+    }
+    let saved = restoreSaved();
+    function updateSaved(row) {
+      const key = resourceKey(row);
+      const removing = saved.some(r => resourceKey(r) === key);
+      const next = removing ? saved.filter(r => resourceKey(r) !== key) : [...saved, row];
+      try {
+        localStorage.setItem("savedResources", JSON.stringify(next.map(([area,topic,name,notes,website,phone]) => ({
+          area, topic, name, notes, website, phone: phone || "", city: areas[area], category: topics[topic]
+        }))));
+        saved = next;
+        get("saveStatus").textContent = removing ? "Resource removed." : "Resource saved on this device.";
+      } catch {
+        get("saveStatus").textContent = "Could not update saved resources. Check your browser storage settings.";
+      }
+      renderSaved();
+      if (currentView === "results") { render(); get("resultStatus").textContent = get("saveStatus").textContent; }
+    }
+    function renderSaved() {
+      const target = get("savedResults");
+      target.replaceChildren();
+      if (!saved.length) target.append(element("p", "Save any resource to find it easily later."));
+      else saved.forEach(row => target.append(makeCard(row, true)));
+    }
+
+    function makeCard(resource, savedMode = false) {
       const [area, topic, name, notes, url, phone] = resource;
       const card = element("article", "");
       const actions = element("div", "", "actions");
-      const link = element("a", "Visit resource");
-      link.href = url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      actions.append(link);
+      if (/^https?:\/\//i.test(url || "")) {
+        const link = element("a", "Visit resource");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        actions.append(link);
+      }
 
       if (phone) {
         const call = element("a", "Call " + phone);
         call.href = "tel:" + phone.replace(/\D/g, "");
         actions.append(call);
       }
+
+      const isSaved = saved.some(row => resourceKey(row) === resourceKey(resource));
+      const save = element("button", savedMode ? "Remove" : isSaved ? "Saved" : "Save");
+      save.type = "button";
+      if (!savedMode) save.setAttribute("aria-pressed", String(isSaved));
+      save.setAttribute("aria-label", (isSaved ? "Remove saved resource: " : "Save resource: ") + name);
+      save.addEventListener("click", () => updateSaved(resource));
+      actions.append(save);
 
       card.append(
         element("div", areas[area] + " · " + topics[topic], "meta"),
@@ -194,60 +317,161 @@
       get("results").append(element("h2", title), grid);
     }
 
-    function render() {
-      const selectedArea = get("area").value;
-      const topic = get("topic").value;
-      const search = readSearch(get("query").value);
-      const area = selectedArea === "all" ? search.area : selectedArea;
-      const conflict = selectedArea !== "all" && search.area !== "all" &&
-        selectedArea !== search.area;
-
-      const matches = conflict ? [] : resources.filter(row => {
-        const [rowArea, rowTopic, name, notes] = row;
-        if (area !== "all" && rowArea !== area && rowArea !== "state") return false;
-        if (topic !== "all" && topic !== rowTopic) return false;
-        const searchable = normalize([
-          name, notes, areas[rowArea], topics[rowTopic],
-          ...(aliases[rowArea] || [])
-        ].join(" "));
-        return search.words.every(word => searchable.includes(word));
-      });
-
-      const local = matches.filter(row => row[0] !== "state");
-      const statewide = matches.filter(row => row[0] === "state");
-
-      get("results").replaceChildren();
-      get("count").textContent = matches.length +
-        (matches.length === 1 ? " matching resource" : " matching resources");
-
-      if (conflict) {
-        get("results").append(element("p",
-          "The selected area and search point to different locations. Choose All areas or clear the search.",
-          "help"
-        ));
-      } else if (!local.length && area !== "state") {
-        get("results").append(element("p",
-          "No local match. Try another search or use the statewide referrals below.",
-          "help"
-        ));
-      }
-
-      addGroup(area === "all" ? "Regional Resources" : areas[area], local);
-      addGroup("Statewide Resources", statewide);
-
-      if (!statewide.some(row => row[2] === "2-1-1 Texas")) {
-        addGroup("Find Help in Your Area",
-          resources.filter(row => row[2] === "2-1-1 Texas")
-        );
-      }
+    const nationalTopics = {
+      ...topics,
+      recovery: "Mental Health & Recovery",
+      veterans: "Veterans Services",
+      education: "Education & GED"
+    };
+    const nationalDirectory = {
+      shelter: [["HUD Find Shelter", "Find shelter, housing and other local support.", "https://www.hud.gov/findshelter"]],
+      food: [["Feeding America", "Find a local food bank, pantry or meal program by ZIP code.", "https://www.feedingamerica.org/need-help-find-food"]],
+      bills: [["USAGov Benefits Finder", "Explore housing, utilities and financial assistance programs.", "https://www.usa.gov/benefit-finder"],["211 — Housing Expenses", "Find assistance with housing expenses and local referrals.", "https://211.org/get-help/housing-expenses"]],
+      transport: [["Local 211", "Ask about bus passes, transportation and ride assistance.", "https://211.org/about-us/your-local-211"]],
+      health: [["HRSA Find a Health Center", "Search for health centers by ZIP code.", "https://findahealthcenter.hrsa.gov/"]],
+      family: [["USAGov Benefits Finder", "Explore child and family benefits.", "https://www.usa.gov/benefit-finder"]],
+      work: [["CareerOneStop — American Job Centers", "Find free career support, job search and training assistance.", "https://cloudfront.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx"]],
+      reentry: [["Local 211", "Ask for local reentry services, transitional housing and second-chance employment.", "https://211.org/about-us/your-local-211"]],
+      supervision: [["Local 211", "Ask for local reentry and community supervision referrals. Confirm requirements with your assigned officer.", "https://211.org/about-us/your-local-211"]],
+      legal: [["Legal Services Corporation", "Find a civil legal aid organization near you.", "https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help"]],
+      id: [["USAGov", "Find official guidance on replacing vital records and identity documents.", "https://www.usa.gov/replace-vital-documents"]],
+      basic: [["USAGov Benefits Finder", "Find federal and state benefit information.", "https://www.usa.gov/benefit-finder"]],
+      recovery: [["FindTreatment.gov", "Find mental health and substance use treatment facilities.", "https://findtreatment.gov/locator"]],
+      veterans: [["VA Facility Locator", "Find VA medical centers, benefits offices and other locations.", "https://www.va.gov/find-locations/"]],
+      education: [["CareerOneStop", "Explore education, job training and career resources.", "https://www.careeronestop.org/"]]
+    };
+    function externalLink(label, url, cls) {
+      const node = element("a", label, cls);
+      node.href = url;
+      node.target = "_blank";
+      node.rel = "noopener noreferrer";
+      return node;
     }
-
-    addOptions("area", areas);
-    addOptions("topic", topics);
-    get("area").addEventListener("change", render);
-    get("topic").addEventListener("change", render);
-    get("query").addEventListener("input", render);
-    render();
-  </script>
+    const exactCities = {
+      east:["tyler","smith county","east texas"],
+      dfw:["dallas","fort worth","dallas fort worth","dfw","dallas county","tarrant county","arlington"],
+      austin:["austin","travis county"],
+      sa:["san antonio","bexar county"],
+      houston:["houston","harris county","greater houston"]
+    };
+    const commonZips = {"75701":"Tyler","75702":"Tyler","75703":"Tyler","75704":"Tyler","75705":"Tyler","75706":"Tyler","75707":"Tyler","75708":"Tyler","75709":"Tyler","75201":"Dallas","76102":"Fort Worth","78701":"Austin","78205":"San Antonio","77002":"Houston"};
+    function localArea(city) {
+      const normalized = normalize(city).replace(/ (texas|tx)$/,"");
+      return Object.entries(exactCities).find(([key,names]) => names.includes(normalized))?.[0] || null;
+    }
+    let active = null;
+    let requestId = 0;
+    let currentView = "search";
+    let savedFrom = "search";
+    function showView(view, push = true) {
+      if (view === "results" && !active) view = "search";
+      if (view === "saved" && currentView !== "saved") savedFrom = currentView;
+      currentView = view;
+      for (const key of ["search","results","saved"]) get(key+"View").hidden = key !== view;
+      if (push && window.history && window.location.hash !== (view === "search" ? "#search" : "#"+view)) {
+        window.history.pushState({view},"",view === "search" ? "#search" : "#"+view);
+      }
+      if (view === "results") { render(); get("resultHeading").focus(); }
+      if (view === "saved") { renderSaved(); get("savedHeading").focus(); }
+      if (view === "search") get("zip").focus();
+      window.scrollTo(0,0);
+    }
+    function nationalCard(name, description, url, label) {
+      const card = element("article","");
+      card.append(element("h3",name),element("p",description),externalLink(label || "Open directory",url,"primary"));
+      return card;
+    }
+    function renderNational() {
+      const output = get("nationalResults");
+      output.replaceChildren();
+      if (!active) return;
+      const {zip,location,topic,area} = active;
+      const details = document.createElement("details");
+      details.open = !area || area === "state" || !resources.some(r => r[0] === area && (topic === "all" || topic === r[1]));
+      details.append(element("summary", "Find more help near " + location));
+      const grid = element("div","","grid");
+      grid.append(nationalCard("Findhelp", zip ? "Search local programs using ZIP " + zip + "." : "Enter your ZIP code to find local programs.",zip ? "https://www.findhelp.org/search_results/"+zip : "https://www.findhelp.org/","Find local programs"),
+        nationalCard("211", "Find your local 211 center or call 211 for referrals.", "https://211.org/about-us/your-local-211","Find local 211"));
+      if (topic !== "all") {
+        (nationalDirectory[topic] || []).filter(row => row[2] !== "https://211.org/about-us/your-local-211").forEach(([name,description,url]) => grid.append(nationalCard(name, description, url)));
+      }
+      details.append(grid,element("p","External directories provide their own results. Check provider availability and eligibility.","note"));
+      output.append(details);
+    }
+    function render() {
+      if (!active) return;
+      const {area,topic,location} = active;
+      const matchTopic = row => topic === "all" || row[1] === topic;
+      const local = area && area !== "state" ? resources.filter(row => row[0] === area && matchTopic(row)) : [];
+      const statewide = area ? resources.filter(row => row[0] === "state" && matchTopic(row)) : [];
+      get("resultHeading").textContent = location + " · " + nationalTopics[topic];
+      get("count").textContent = local.length ? local.length + (local.length === 1 ? " regional resource" : " regional resources") : "No matching regional listings in A New Me.";
+      get("results").replaceChildren();
+      if (local.length) addGroup(areas[area],local);
+      if (statewide.length) {
+        const details = document.createElement("details");
+        details.open = !local.length;
+        details.append(element("summary","Texas statewide assistance (" + statewide.length + ")"));
+        const grid = element("div","","grid"); statewide.forEach(row => grid.append(makeCard(row)));
+        details.append(grid); get("results").append(details);
+      }
+      renderNational();
+    }
+    async function resolveZip(zip) {
+      if (commonZips[zip]) return {name:commonZips[zip],state:"TX",area:localArea(commonZips[zip])};
+      const ctl = new AbortController();
+      const timer = setTimeout(()=>ctl.abort(),5000);
+      try {
+        const response = await fetch("https://api.zippopotam.us/us/"+zip,{signal:ctl.signal});
+        if (!response.ok) return null;
+        const data = await response.json();
+        if (!Array.isArray(data.places) || !data.places.length) return null;
+        const place = data.places[0];
+        return {name:place["place name"],state:place["state abbreviation"],area:place["state abbreviation"] === "TX" ? localArea(place["place name"]) || "state" : null};
+      } catch { return null; } finally { clearTimeout(timer); }
+    }
+    async function findResources(event) {
+      event.preventDefault();
+      const value = get("zip").value.trim();
+      const topic = get("nationalTopic").value;
+      const id = ++requestId;
+      get("zipStatus").textContent = "";
+      if (!value || (/^[0-9]+$/.test(value) && !/^\d{5}$/.test(value)) || value === "00000" || !/[A-Za-z0-9]/.test(value)) {
+        get("zipStatus").textContent = "Enter a city name or a 5-digit U.S. ZIP code.";
+        get("zip").setAttribute("aria-invalid","true");
+        return;
+      }
+      get("zip").setAttribute("aria-invalid","false");
+      let location = value;
+      let area = null;
+      let zip = "";
+      if (/^\d{5}$/.test(value)) {
+        zip = value;
+        get("zipStatus").textContent = "Finding your area…";
+        const place = await resolveZip(zip);
+        if (id !== requestId) return;
+        if (place) { location = place.name + ", " + place.state + " · " + zip; area = place.area; }
+        else location = "ZIP " + zip;
+      } else {
+        area = localArea(value);
+        if (!area && /(?:,| )\s*(?:tx|texas)$/i.test(value)) area = "state";
+        if (area && area !== "state" && !/\b(tx|texas)$/i.test(value)) location = value + ", Texas";
+      }
+      if (id !== requestId) return;
+      active = {location,area,topic,zip};
+      get("zipStatus").textContent = "";
+      get("resultStatus").textContent = area ? "Regional and statewide listings are not distance-ranked. Confirm eligibility and availability." : "Use the public resource directories below to find providers in your area.";
+      showView("results");
+    }
+    addOptions("nationalTopic",nationalTopics);
+    get("zipForm").addEventListener("submit",findResources);
+    get("zip").addEventListener("input",()=>{requestId++; get("zipStatus").textContent="";get("zip").setAttribute("aria-invalid","false");});
+    get("backSearch").addEventListener("click",()=>showView("search"));
+    get("openSaved").addEventListener("click",()=>showView("saved"));
+    get("resultsSaved").addEventListener("click",()=>showView("saved"));
+    get("backSaved").addEventListener("click",()=>showView(savedFrom));
+    window.addEventListener("popstate",()=>showView(window.location.hash.slice(1) === "saved" ? "saved" : window.location.hash.slice(1) === "results" ? "results" : "search",false));
+    renderSaved();
+    </script>
 </body>
 </html>
